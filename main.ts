@@ -49,6 +49,7 @@ interface ARLSettings {
 	obiettiviContatore: boolean; // mostra sul pulsante gli obiettivi di oggi completati (es. 1/2)
 	obiettiviFesta: boolean; // finestra di festeggiamento con i fuochi d'artificio
 	obiettiviSuono: boolean; // suono di festeggiamento
+	skin: Skin; // aspetto del plugin
 	sfideInLibreria: boolean; // barra delle sfide nella libreria
 	sfideOrdine: string[]; // ordine scelto dall'utente per le sfide nella barra (id obiettivi)
 	sfideFont: number; // dimensione del testo della barra delle sfide (px)
@@ -114,6 +115,7 @@ const DEFAULTS: ARLSettings = {
 	obiettiviFesta: true,
 	obiettiviSuono: true,
 	obiettiviTolleranza: 7,
+	skin: "normale",
 	sfideInLibreria: true,
 	sfideChiuse: false,
 	sfideFont: 13,
@@ -1651,6 +1653,13 @@ const EN: Record<string, string> = {
 	"Mostra o nascondi le sfide": "Show or hide the challenges",
 	"Dimensione del testo delle sfide": "Challenges text size",
 	"Grandezza del testo nella barra delle sfide della libreria (da 10 a 20 px).": "Text size in the library challenges bar (10 to 20 px).",
+	"Una lettura ha una data non valida (ad esempio il 31/11 non esiste): controlla le date.": "A reading has an invalid date (for example, 31/11 does not exist): check the dates.",
+	"Aspetto": "Appearance",
+	"Normale": "Standard",
+	"Futuristica": "Futuristic",
+	"Normale segue il tema di Obsidian. Futuristica (neon), Oro e Legno sono stili scuri del plugin.": "Standard follows the Obsidian theme. Futuristic (neon), Gold and Wood are the plugin's own dark styles.",
+	"Oro": "Gold",
+	"Legno": "Wood",
 };
 
 /** Unità con numero davanti: "3 giorni" → "3 days". */
@@ -1824,6 +1833,29 @@ function trAlbero(radice: Node) {
 		if (n.nodeType === Node.TEXT_NODE) trNodo(n as Text);
 		else trAttributi(n as Element);
 		n = w.nextNode();
+	}
+}
+
+/** Aspetto del plugin: «normale» segue il tema di Obsidian; le altre sono skin scure (regole .arl-hud, «oro» e «legno» ne cambiano l'aspetto). */
+type Skin = "normale" | "futuristica" | "oro" | "legno";
+let SKIN: Skin = "normale";
+
+function impostaSkin(s: Skin) {
+	SKIN = s;
+}
+
+/** Aggiunge o toglie la skin a un elemento del plugin. */
+function vestiSkin(el: HTMLElement) {
+	el.toggleClass("arl-hud", SKIN !== "normale");
+	el.toggleClass("arl-oro", SKIN === "oro");
+	el.toggleClass("arl-legno", SKIN === "legno");
+}
+
+/** Base di tutte le finestre del plugin: la skin si applica in un punto solo. */
+class ModaleArl extends Modal {
+	open() {
+		vestiSkin(this.modalEl);
+		super.open();
 	}
 }
 
@@ -2236,6 +2268,8 @@ export default class BooksAndReviewsPlugin extends Plugin {
 		s.obiettiviFesta = s.obiettiviFesta !== false;
 		s.obiettiviSuono = s.obiettiviSuono !== false;
 		s.sfideInLibreria = s.sfideInLibreria !== false;
+		s.skin = s.skin === "futuristica" || s.skin === "oro" || s.skin === "legno" ? s.skin : "normale";
+		impostaSkin(s.skin);
 		s.sfideChiuse = s.sfideChiuse === true;
 		s.sfideOrdine = Array.isArray(s.sfideOrdine) ? s.sfideOrdine.filter((x): x is string => typeof x === "string") : [];
 		s.sfideFont = Number.isFinite(Number(s.sfideFont)) ? Math.min(20, Math.max(10, Math.round(Number(s.sfideFont)))) : 13;
@@ -2283,6 +2317,14 @@ export default class BooksAndReviewsPlugin extends Plugin {
 			fill: this.settings.barraSfumata ? `linear-gradient(90deg, ${c1}, ${c2})` : c1,
 			sp: this.settings.spessoreBarra,
 		};
+	}
+
+	/** Cambio di aspetto: aggiorna subito le schede aperte (le finestre lo leggono quando si aprono). */
+	applicaSkin() {
+		impostaSkin(this.settings.skin);
+		for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
+			if (leaf.view instanceof MainView) leaf.view.aggiornaSkin();
+		}
 	}
 
 	/** Applica la larghezza scelta a tutte le schede del plugin aperte. */
@@ -2977,7 +3019,7 @@ export default class BooksAndReviewsPlugin extends Plugin {
 /* ------------------------------------------------------------------ */
 
 /** Statistiche sull'intera libreria. */
-class InfoLibreriaModal extends Modal {
+class InfoLibreriaModal extends ModaleArl {
 	constructor(
 		app: App,
 		private plugin: BooksAndReviewsPlugin
@@ -3647,7 +3689,7 @@ function iconaMedaglia(parent: HTMLElement, periodo: PeriodoObiettivo, extra = "
 }
 
 /** Finestra di festeggiamento con i fuochi d'artificio; si chiude con «Congratulazioni». */
-class FestaObiettiviModal extends Modal {
+class FestaObiettiviModal extends ModaleArl {
 	private fuochi: FuochiArtificio | null = null;
 	private elenco!: HTMLElement;
 	private icona!: HTMLElement;
@@ -3709,7 +3751,7 @@ class FestaObiettiviModal extends Modal {
 }
 
 /** Conferma prima di eliminare o azzerare. */
-class ConfermaObiettiviModal extends Modal {
+class ConfermaObiettiviModal extends ModaleArl {
 	constructor(
 		app: App,
 		private messaggio: string,
@@ -3744,7 +3786,7 @@ class ConfermaObiettiviModal extends Modal {
 }
 
 /** Creazione e modifica di un obiettivo. */
-class ModificaObiettivoModal extends Modal {
+class ModificaObiettivoModal extends ModaleArl {
 	private bozza: Obiettivo;
 	private nuovo: boolean;
 	private anteprima!: HTMLElement;
@@ -4008,7 +4050,7 @@ class BarraSfide {
 type SchedaOb = PeriodoObiettivo | "medaglie" | "primati";
 
 /** Finestra Obiettivi: elenco per periodo, medaglie e primati. Si calcola solo all'apertura o al cambio scheda. */
-class ObiettiviModal extends Modal {
+class ObiettiviModal extends ModaleArl {
 	private scheda: SchedaOb;
 	private corpo!: HTMLElement;
 	private bottoni = new Map<SchedaOb, HTMLElement>();
@@ -4670,7 +4712,63 @@ function notaAnnoLettura(r: RiepilogoAnno, valuta: (n: number) => string, totSte
 }
 
 /** Finestra «Il tuo anno di lettura»: si calcola all'apertura e al cambio di anno. */
-class AnnoLetturaModal extends Modal {
+/** Strumento di una tessera nella skin legno: tacche, lancetta, anello o grafico, sempre con i dati dell'anno. */
+type Strumento = "tacche" | "lancetta" | "anello" | "quadrante" | "area";
+
+function strumento(host: HTMLElement, tipo: Strumento, parte: number, serie: number[]) {
+	const p = Math.min(1, Math.max(0, parte || 0));
+	const svg = host.createSvg("svg", { cls: "arl-an-strumento", attr: { viewBox: "0 0 100 60", "aria-hidden": "true" } });
+	// SVG elements do not split a space-separated class string: always pass a list
+	const linea = (cls: string, x1: number, y1: number, x2: number, y2: number) =>
+		svg.createSvg("line", { cls: cls.split(" "), attr: { x1, y1, x2, y2 } });
+	const tratto = (cls: string, d: string) => svg.createSvg("path", { cls: cls.split(" "), attr: { d, pathLength: 100 } });
+	const cerchio = (cls: string, cx: number, cy: number, r: number) =>
+		svg.createSvg("circle", { cls: cls.split(" "), attr: { cx, cy, r, pathLength: 100 } });
+
+	if (tipo === "area") {
+		const max = Math.max(...serie, 1);
+		const punti = serie.map((v, i) => `${(4 + (i * 92) / Math.max(1, serie.length - 1)).toFixed(1)} ${(52 - (v / max) * 42).toFixed(1)}`);
+		for (const y of [10, 24, 38, 52]) linea("arl-an-griglia", 4, y, 96, y);
+		tratto("arl-an-area", `M4 52 L${punti.join(" L")} L96 52 Z`);
+		tratto("arl-an-curva", `M${punti.join(" L")}`);
+		return;
+	}
+	if (tipo === "anello") {
+		// due anelli concentrici: il valore al centro è scritto dalla tessera
+		for (const r of [27, 21]) cerchio("arl-an-pista", 50, 30, r);
+		const arco = cerchio("arl-an-valore", 50, 30, 27);
+		arco.setAttribute("stroke-dasharray", `${(p * 100).toFixed(1)} 100`);
+		arco.setAttribute("transform", "rotate(-90 50 30)");
+		return;
+	}
+	// semicerchio: angolo 180° = vuoto, 0° = pieno
+	const polare = (q: number, r: number): [number, number] => {
+		const a = Math.PI * (1 - q);
+		return [Number((50 + r * Math.cos(a)).toFixed(1)), Number((52 - r * Math.sin(a)).toFixed(1))];
+	};
+	const tacche = tipo === "tacche" ? 23 : 31;
+	for (let i = 0; i <= tacche; i++) {
+		const q = i / tacche;
+		linea(q <= p && p > 0 ? "arl-an-tacca is-piena" : "arl-an-tacca", ...polare(q, tipo === "tacche" ? 36 : 43), ...polare(q, 47));
+	}
+	if (tipo === "tacche") {
+		// libro al centro
+		tratto("arl-an-libro", "M39 29 H59 A2 2 0 0 1 61 31 V52 H42 A3 3 0 0 1 39 49 Z");
+		tratto("arl-an-segno", "M50 29 V40 L53.5 37.5 L57 40 V29 Z");
+		return;
+	}
+	const arco = `M14 52 A36 36 0 0 1 86 52`;
+	tratto("arl-an-pista", arco);
+	tratto("arl-an-valore", arco).setAttribute("stroke-dasharray", `${(p * 100).toFixed(1)} 100`);
+	if (tipo === "quadrante") cerchio("arl-an-pista arl-an-ghiera", 50, 44, 12);
+	const cy = tipo === "quadrante" ? 44 : 52;
+	const a = Math.PI * (1 - p);
+	const lungo = tipo === "quadrante" ? 18 : 30;
+	linea("arl-an-lancetta", 50, cy, Number((50 + lungo * Math.cos(a)).toFixed(1)), Number((cy - lungo * Math.sin(a)).toFixed(1)));
+	cerchio("arl-an-perno", 50, cy, 4);
+}
+
+class AnnoLetturaModal extends ModaleArl {
 	private anno: number;
 	private anni: number[];
 	private corpo!: HTMLElement;
@@ -4754,17 +4852,36 @@ class AnnoLetturaModal extends Modal {
 
 		// numeri principali
 		const tessere = c.createDiv({ cls: "arl-an-tessere" });
-		const tessera = (valore: string, etichetta: string) => {
+		// nelle skin ogni tessera ha un piccolo grafico con i dati dell'anno
+		const tessera = (valore: string, etichetta: string, serie: number[], tipo: Strumento, parte: number) => {
 			const t = tessere.createDiv({ cls: "arl-an-tessera" });
+			if (SKIN === "legno") {
+				// strumento sopra, numero sotto (al centro nell'anello)
+				t.addClass(`arl-an-${tipo}`);
+				strumento(t, tipo, parte, serie);
+			}
 			t.createDiv({ cls: "arl-ob-numero", text: valore });
 			t.createDiv({ cls: "arl-ob-etichetta", text: etichetta });
+			if (SKIN === "normale" || SKIN === "legno") return;
+			const g = t.createDiv({ cls: "arl-an-mini" });
+			const max = Math.max(...serie, 1);
+			for (const v of serie) g.createDiv().style.setProperty("--arl-ob-perc", `${Math.round((v / max) * 100)}%`);
 		};
+		const spesaMese = new Array<number>(12).fill(0);
+		for (const l of r.libri) {
+			const m = Number(l.fine.slice(5, 7)) - 1;
+			if (m >= 0 && m < 12) spesaMese[m] += l.prezzo ?? 0;
+		}
+		// scala piena/vuota a tacche (giorni sull'anno, ARL su 10)
+		const tacche = (parte: number, n: number) => Array.from({ length: n }, (_, i) => (i < Math.round(parte * n) ? 1 : 0.15));
 		const lingua = LINGUA === "en" ? "en-US" : "it-IT";
-		tessera(String(r.libri.length), "Libri letti");
-		tessera(r.pagine.toLocaleString(lingua), "Pagine lette");
-		tessera(String(r.giorniLettura), "Giorni di lettura");
-		tessera(r.arlMedio !== null ? fmt(r.arlMedio) : "—", "ARL medio");
-		tessera(r.conPrezzo ? formatEuro(r.spesa) : "—", "Spesa");
+		// libri e pagine: il pieno è il migliore tra quest'anno e il precedente
+		const quota = (ora: number, prima: number) => ora / Math.max(ora, prima, 1);
+		tessera(String(r.libri.length), "Libri letti", r.libriMese, "tacche", quota(r.libri.length, r.precedente?.nLibri ?? 0));
+		tessera(r.pagine.toLocaleString(lingua), "Pagine lette", r.pagineMese, "lancetta", quota(r.pagine, r.precedente?.pagine ?? 0));
+		tessera(String(r.giorniLettura), "Giorni di lettura", tacche(r.giorniLettura / 365, 12), "anello", r.giorniLettura / 365);
+		tessera(r.arlMedio !== null ? fmt(r.arlMedio) : "—", "ARL medio", tacche((r.arlMedio ?? 0) / 10, 10), "quadrante", (r.arlMedio ?? 0) / 10);
+		tessera(r.conPrezzo ? formatEuro(r.spesa) : "—", "Spesa", spesaMese, "area", 0);
 
 		if (r.precedente) {
 			const conf = c.createDiv({ cls: "arl-an-confronto" });
@@ -4783,9 +4900,15 @@ class AnnoLetturaModal extends Modal {
 		c = sinistra;
 
 		const mesi = nomiMesi();
+		// ogni sezione sta in un suo riquadro (incorniciato dalle skin)
+		const sezione = (titolo: string) => {
+			const s = c.createDiv({ cls: "arl-an-sez" });
+			s.createEl("h4", { text: titolo });
+			return s;
+		};
 		const barre = (titolo: string, voci: { etichetta: string; valore: number; extra?: string }[], marca = false) => {
-			c.createEl("h4", { text: titolo });
-			const box = c.createDiv({ cls: "arl-an-barre" });
+			const riquadro = sezione(titolo);
+			const box = riquadro.createDiv({ cls: "arl-an-barre" });
 			const max = Math.max(...voci.map((v) => v.valore), 0);
 			for (const v of voci) {
 				const riga = box.createDiv({ cls: "arl-an-riga" });
@@ -4795,22 +4918,23 @@ class AnnoLetturaModal extends Modal {
 				riga.createSpan({ cls: "arl-an-val", text: String(v.valore.toLocaleString(lingua)) });
 				if (marca && max > 0 && v.valore === max) riga.createSpan({ cls: "arl-ob-forte", text: "Mese migliore" });
 			}
+			return riquadro;
 		};
 		barre("Pagine per mese", mesi.map((m, i) => ({ etichetta: m, valore: r.pagineMese[i] })), true);
 
-		c.createEl("h4", { text: "Libri per mese" });
-		const tab = c.createEl("table", { cls: "arl-an-mesi" });
+		const tab = sezione("Libri per mese").createEl("table", { cls: "arl-an-mesi" });
 		const intest = tab.createEl("tr");
 		const valori = tab.createEl("tr");
 		mesi.forEach((m, i) => {
 			intest.createEl("th", { text: m });
-			valori.createEl("td", { text: String(r.libriMese[i]) });
+			const td = valori.createEl("td", { text: String(r.libriMese[i]) });
+			if (SKIN === "legno") td.style.setProperty("--arl-intensita", (0.08 + 0.42 * (r.libriMese[i] / Math.max(...r.libriMese, 1))).toFixed(2));
 		});
 
 		if (r.valutati > 0) {
 			const voci: { etichetta: string; valore: number }[] = [];
 			for (let k = plugin.settings.stelleTotali; k >= 1; k--) voci.push({ etichetta: stringaStelle(k), valore: r.stelle[k] });
-			barre("Stelle", voci);
+			barre("Stelle", voci).addClass("arl-an-stelle");
 		}
 		c = destra;
 		if (r.generi.length) {
@@ -4820,12 +4944,10 @@ class AnnoLetturaModal extends Modal {
 			barre("Generi", primi);
 		}
 		if (r.autori.length) {
-			c.createEl("h4", { text: "Autori più letti" });
-			c.createDiv({ cls: "arl-an-elenco", text: r.autori.slice(0, 5).map((a) => `${a.nome} (${a.n})`).join(" · ") });
+			sezione("Autori più letti").createDiv({ cls: "arl-an-elenco", text: r.autori.slice(0, 5).map((a) => `${a.nome} (${a.n})`).join(" · ") });
 		}
 
-		c.createEl("h4", { text: "I momenti dell'anno" });
-		const tm = c.createEl("table", { cls: "arl-info-tab" });
+		const tm = sezione("I momenti dell'anno").createEl("table", { cls: "arl-info-tab" });
 		const riga = (etichetta: string, ...valori: string[]) => {
 			const tr0 = tm.createEl("tr");
 			tr0.createEl("th", { text: etichetta });
@@ -4846,8 +4968,7 @@ class AnnoLetturaModal extends Modal {
 
 		const totMed = r.medaglie.day + r.medaglie.week + r.medaglie.month + r.medaglie.year;
 		if (totMed > 0) {
-			c.createEl("h4", { text: "Obiettivi" });
-			const m = c.createDiv({ cls: "arl-an-medaglie" });
+			const m = sezione("Obiettivi").createDiv({ cls: "arl-an-medaglie" });
 			for (const p of PERIODI_OB) {
 				const s = m.createSpan({ cls: "arl-an-medaglia" });
 				iconaMedaglia(s, p, "is-presa");
@@ -4859,7 +4980,7 @@ class AnnoLetturaModal extends Modal {
 }
 
 /** Immagine della galleria a grandezza naturale, con frecce per scorrere le altre. */
-class VisoreImmagini extends Modal {
+class VisoreImmagini extends ModaleArl {
 	constructor(
 		app: App,
 		private urls: { url: string; nome: string; testo: string; indice: number }[],
@@ -6302,7 +6423,15 @@ class ArchiveView {
 		az.createEl("button", { text: "+ Aggiungi lettura" }).onclick = () => {
 			const v = valide().sort((p, q) => p.data.localeCompare(q.data) || p.a - q.a);
 			const ultima = v.length ? v[v.length - 1].a : 0;
-			righe.push({ data: isoLocale(new Date()), da: String(ultima + 1), a: "" });
+			// la nuova lettura parte dal giorno dopo l'ultima registrata (mai oltre oggi)
+			const oggi = isoLocale(new Date());
+			let data = oggi;
+			if (v.length) {
+				const [y, m, g] = v[v.length - 1].data.split("-").map(Number);
+				const dopo = isoLocale(new Date(y, m - 1, g + 1));
+				if (dopo < oggi) data = dopo;
+			}
+			righe.push({ data, da: String(ultima + 1), a: "" });
 			disegna();
 			aggiornaRiepilogo();
 			tabella.querySelectorAll<HTMLInputElement>(".arl-let-riga:last-child input.arl-let-num")[1]?.focus();
@@ -6314,7 +6443,11 @@ class ArchiveView {
 				if (vuota) continue;
 				const da = intero(r.da);
 				const a = intero(r.a);
-				if (!r.data || da === null || a === null) {
+				if (!r.data) {
+					new NoticeT("Una lettura ha una data non valida (ad esempio il 31/11 non esiste): controlla le date.");
+					return;
+				}
+				if (da === null || a === null) {
 					new NoticeT("Ogni lettura deve avere una data e pagine intere maggiori di zero.");
 					return;
 				}
@@ -7468,7 +7601,7 @@ function adattaTutti(testi: HTMLElement[], cache: Map<string, number>) {
 }
 
 /** Finestra che chiede un nome (per le disposizioni della libreria virtuale). */
-class NomeModal extends Modal {
+class NomeModal extends ModaleArl {
 	constructor(
 		app: App,
 		private titolo: string,
@@ -7522,7 +7655,7 @@ class NomeModal extends Modal {
 
 /** Finestra di conferma con due pulsanti. */
 /** Guida ai set di valutazione, in italiano o in inglese. */
-class GuidaSetModal extends Modal {
+class GuidaSetModal extends ModaleArl {
 	constructor(app: App, private lingua: Lingua) {
 		super(app);
 	}
@@ -7604,7 +7737,7 @@ class GuidaSetModal extends Modal {
 	}
 }
 
-class SiNoModal extends Modal {
+class SiNoModal extends ModaleArl {
 	constructor(
 		app: App,
 		private domanda: string,
@@ -8329,6 +8462,7 @@ class MainView extends ItemView {
 			}
 		}
 		this.aggiornaObiettivi();
+		this.aggiornaSkin();
 		this.corpo = c.createDiv({ cls: "arl-corpo" });
 
 		await this.mostraArchivio();
@@ -8337,6 +8471,7 @@ class MainView extends ItemView {
 	async onClose() {
 		this.plugin.ripristinaBarre();
 		scollegaTraduzione(this.contentEl);
+		this.contentEl.removeClasses(["arl-hud", "arl-oro", "arl-legno"]);
 		this.contentEl.empty();
 	}
 
@@ -8350,6 +8485,10 @@ class MainView extends ItemView {
 		this.badgeOb.setText(mostra ? `${oggi.fatti === oggi.totale ? "✓ " : ""}${oggi.fatti}/${oggi.totale}` : "");
 		this.badgeOb.toggleClass("arl-oculto", !mostra);
 		this.bottoneOb?.toggleClass("is-completo", mostra && oggi.fatti === oggi.totale);
+	}
+
+	aggiornaSkin() {
+		vestiSkin(this.contentEl);
 	}
 
 	private evidenzia(s: Sezione) {
@@ -8521,6 +8660,20 @@ class ARLSettingTab extends PluginSettingTab {
 				nome: "Generale",
 				disegna: (containerEl, rinnova) => {
 					const s = this.plugin.settings;
+				new Setting(containerEl)
+					.setName("Aspetto")
+					.setDesc("Normale segue il tema di Obsidian. Futuristica (neon), Oro e Legno sono stili scuri del plugin.")
+					.addDropdown((d) =>
+						d
+							.addOptions({ normale: "Normale", futuristica: "Futuristica", oro: "Oro", legno: "Legno" })
+							.setValue(s.skin)
+							.onChange(async (v) => {
+								s.skin = v === "futuristica" || v === "oro" || v === "legno" ? v : "normale";
+								this.plugin.applicaSkin();
+								await this.plugin.salvaImpostazioni();
+							})
+					);
+
 				new Setting(containerEl)
 					.setName("Lingua dell'interfaccia")
 					.setDesc("Lingua dei menu e dei messaggi del plugin. Non modifica i tuoi set né le note già scritte.")

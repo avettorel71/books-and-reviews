@@ -1095,6 +1095,11 @@
 	padding-right: 14px;
 	border-right: 1px solid var(--background-modifier-border);
 }
+.arl-hud.arl-legno .arl-an-sez .arl-info-tab th,
+.arl-hud.arl-legno .arl-an-sez .arl-info-tab td {
+	padding-top: 4px;
+	padding-bottom: 4px;
+}
 .arl-vl-barra button, .arl-vl-barra select { flex: 0 0 auto; }
 .arl-vl-gruppo { flex: 0 0 auto; }
 .arl-vl-modificata {
@@ -1498,9 +1503,6 @@
 .arl-an-colonna {
 	min-width: 0;
 }
-.arl-an-colonna > h4:first-child {
-	margin-top: 16px;
-}
 @media (max-width: 760px) {
 	.arl-an-colonne {
 		grid-template-columns: minmax(0, 1fr);
@@ -1671,4 +1673,527 @@
 }
 .arl-sfida.is-dopo {
 	box-shadow: 3px 0 0 var(--interactive-accent);
+}
+
+/* ------------------------------------------------------------------ */
+/* Skin: struttura sotto .arl-hud, colori neon; .arl-oro li cambia.   */
+/* ------------------------------------------------------------------ */
+.arl-hud {
+	--arl-luce: #5ce1ff;
+	--arl-luce-alone: rgba(92, 225, 255, 0.45);
+	--arl-luce-velo: rgba(92, 225, 255, 0.05);
+	--arl-luce-scura: #1b8fb0;
+	--arl-luce-bordo: #2b7c99;
+	--arl-stella: #ffc65c;
+	--arl-font-hud: Bahnschrift, "Segoe UI", var(--font-interface);
+	--background-primary: #07131c;
+	--background-primary-alt: #0a1a26;
+	--background-secondary: #0b1d2a;
+	--background-modifier-border: #1c4d61;
+	--background-modifier-border-hover: var(--arl-luce-bordo);
+	--background-modifier-hover: rgba(92, 225, 255, 0.12);
+	--background-modifier-form-field: #0a1c29;
+	--text-normal: #d9f4ff;
+	--text-muted: #86b4c7;
+	--text-faint: #5b8496;
+	--text-accent: var(--arl-luce);
+	--text-on-accent: #04141c;
+	--interactive-normal: #0d2636;
+	--interactive-hover: #123a50;
+	--interactive-accent: #35c4e6;
+	--interactive-accent-hover: var(--arl-luce);
+	--input-shadow: 0 0 0 1px var(--background-modifier-border-hover);
+	--input-shadow-hover: 0 0 0 1px var(--arl-luce), 0 0 8px var(--arl-luce-alone);
+	--h2-color: var(--arl-luce);
+	--h3-color: var(--arl-luce);
+	--h4-color: var(--arl-luce);
+	--color-green: #3ee6a0;
+	--color-red: #ff6b6b;
+	color-scheme: dark;
+	color: var(--text-normal);
+	background-color: var(--background-primary);
+}
+.modal.arl-hud {
+	border: 1px solid var(--arl-luce-bordo);
+	box-shadow: 0 0 24px var(--arl-luce-alone), inset 0 0 40px var(--arl-luce-velo);
+}
+.arl-hud h2,
+.arl-hud h3,
+.arl-hud h4 {
+	font-family: var(--arl-font-hud);
+	letter-spacing: 0.04em;
+}
+.modal.arl-hud h2,
+.arl-hud .arl-lista-testa h2,
+.arl-hud .arl-vl-pagina h2 {
+	text-transform: uppercase;
+	text-shadow: 0 0 10px var(--arl-luce-alone);
+}
+.arl-hud .arl-stelle {
+	color: var(--arl-stella);
+}
+.arl-hud .arl-ob-pieno {
+	background: linear-gradient(90deg, var(--arl-luce-scura), var(--arl-luce));
+	box-shadow: 0 0 8px var(--arl-luce-alone);
+}
+.arl-hud .arl-sfida.is-fatta .arl-ob-pieno {
+	background: var(--color-green);
+	box-shadow: 0 0 8px rgba(62, 230, 160, 0.55);
+}
+.arl-hud .arl-sfida {
+	background: var(--arl-luce-velo);
+}
+.arl-hud .arl-sfida:hover {
+	box-shadow: 0 0 10px var(--arl-luce-alone);
+}
+
+/* Lista dei libri: effetti solo su intestazione e cornice, le righe restano leggere */
+.arl-hud .arl-lista-wrap {
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 4px;
+}
+.arl-hud .arl-table th {
+	color: var(--arl-luce);
+	font-family: var(--arl-font-hud);
+	border-bottom: 1px solid var(--arl-luce);
+	box-shadow: 0 3px 8px -3px var(--arl-luce-alone);
+}
+.arl-hud .arl-table tbody tr:nth-child(even) td {
+	background: var(--arl-luce-velo);
+}
+.arl-hud .arl-table tbody tr.arl-riga:hover td {
+	background: var(--background-modifier-hover);
+}
+
+/* Anno di lettura */
+.modal.arl-hud .arl-an-nav {
+	padding: 3px 6px;
+	border: 1px solid var(--arl-luce);
+	border-radius: 4px;
+	box-shadow: 0 0 10px var(--arl-luce-alone);
+}
+.arl-hud .arl-an-anno,
+.arl-hud .arl-ob-numero {
+	font-family: var(--arl-font-hud);
+	color: var(--arl-luce);
+	text-shadow: 0 0 8px var(--arl-luce-alone);
+}
+.arl-hud .arl-an-confronto {
+	justify-content: center;
+	margin-top: 8px;
+	padding: 3px 10px;
+	border-top: 1px solid var(--background-modifier-border);
+	border-bottom: 1px solid var(--background-modifier-border);
+	text-transform: uppercase;
+}
+.arl-hud .arl-an-tessera,
+.arl-hud .arl-an-sez {
+	position: relative;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 3px;
+	background: var(--arl-luce-velo);
+	box-shadow: inset 0 0 14px var(--arl-luce-velo);
+}
+.arl-hud .arl-an-tessera {
+	padding: 6px 4px;
+}
+.arl-hud .arl-an-sez {
+	margin-top: 8px;
+	padding: 5px 10px 7px;
+}
+/* angoli luminosi */
+.arl-hud .arl-an-tessera::before,
+.arl-hud .arl-an-tessera::after,
+.arl-hud .arl-an-sez::before,
+.arl-hud .arl-an-sez::after {
+	content: "";
+	position: absolute;
+	width: 10px;
+	height: 10px;
+	border: 2px solid var(--arl-luce);
+	pointer-events: none;
+}
+.arl-hud .arl-an-tessera::before,
+.arl-hud .arl-an-sez::before {
+	top: -1px;
+	left: -1px;
+	border-right: 0;
+	border-bottom: 0;
+}
+.arl-hud .arl-an-tessera::after,
+.arl-hud .arl-an-sez::after {
+	right: -1px;
+	bottom: -1px;
+	border-left: 0;
+	border-top: 0;
+}
+.arl-hud .arl-an-corpo .arl-an-sez h4 {
+	margin: 0 0 4px;
+	font-size: var(--font-ui-medium);
+	text-transform: uppercase;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+.arl-hud .arl-an-barre {
+	gap: 2px;
+}
+.arl-hud .arl-an-riga .arl-ob-barra {
+	height: 8px;
+	border: 1px solid var(--background-modifier-border);
+	background: transparent;
+}
+.arl-hud .arl-an-mesi td {
+	font-family: var(--arl-font-hud);
+	font-weight: var(--font-bold);
+	color: var(--arl-luce);
+	border: 1px solid var(--background-modifier-border);
+}
+.arl-an-mini {
+	display: flex;
+	align-items: flex-end;
+	gap: 2px;
+	width: 80%;
+	height: 16px;
+	margin-top: 4px;
+}
+.arl-an-mini > div {
+	flex: 1;
+	height: var(--arl-ob-perc);
+	min-height: 2px;
+	background: var(--arl-luce);
+	opacity: 0.7;
+}
+.arl-hud .arl-an-stelle .arl-an-et {
+	color: var(--arl-stella);
+}
+.arl-hud .arl-an-riga .arl-ob-forte {
+	padding: 0 6px;
+	border: 1px solid var(--arl-luce);
+	border-radius: 3px;
+	font-size: var(--font-ui-smaller);
+	color: var(--arl-luce);
+	text-transform: uppercase;
+}
+
+/* ---- Oro ---- */
+.arl-hud.arl-oro {
+	--arl-luce: #e8c474;
+	--arl-luce-alone: rgba(232, 196, 116, 0.4);
+	--arl-luce-velo: rgba(232, 196, 116, 0.055);
+	--arl-luce-scura: #a8823a;
+	--arl-luce-bordo: #9c7c38;
+	--arl-stella: #f0cd7c;
+	--background-primary: #14110b;
+	--background-primary-alt: #19150d;
+	--background-secondary: #1d180f;
+	--background-modifier-border: #5c4a24;
+	--background-modifier-hover: rgba(232, 196, 116, 0.13);
+	--background-modifier-form-field: #1a150d;
+	--text-normal: #f6ecd4;
+	--text-muted: #b7a57c;
+	--text-faint: #85754f;
+	--text-on-accent: #1a1305;
+	--interactive-normal: #241e12;
+	--interactive-hover: #372d18;
+	--interactive-accent: #d9b25f;
+	--interactive-accent-hover: #f0d08a;
+}
+/* testata dell'anno in una targa (sotto il tasto di chiusura) */
+.arl-hud.arl-oro .arl-an-testa {
+	margin-top: 18px;
+	padding: 5px 12px;
+	border: 1px solid var(--arl-luce-bordo);
+	border-radius: 9px;
+	background: var(--arl-luce-velo);
+	box-shadow: 0 0 10px var(--arl-luce-alone), inset 0 0 0 3px var(--background-primary), inset 0 0 0 4px var(--background-modifier-border);
+}
+.arl-hud.arl-oro .arl-an-nav {
+	margin-right: 0;
+}
+.arl-hud.arl-oro .arl-an-confronto {
+	width: fit-content;
+	margin: 8px auto 0;
+	padding: 3px 18px;
+	border: 1px solid var(--arl-luce-bordo);
+	border-radius: 6px;
+	text-transform: none;
+}
+.arl-hud.arl-oro .arl-an-tessera,
+.arl-hud.arl-oro .arl-an-sez {
+	border-radius: 8px;
+	box-shadow: 0 0 6px var(--arl-luce-velo), inset 0 0 18px var(--arl-luce-velo);
+}
+.arl-hud.arl-oro .arl-an-tessera::before,
+.arl-hud.arl-oro .arl-an-sez::before {
+	border-top-left-radius: 8px;
+}
+.arl-hud.arl-oro .arl-an-tessera::after,
+.arl-hud.arl-oro .arl-an-sez::after {
+	border-bottom-right-radius: 8px;
+}
+/* titoli dei riquadri a linguetta, con tratteggio */
+.arl-hud.arl-oro .arl-an-corpo .arl-an-sez h4 {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin: -5px -10px 6px;
+	padding: 3px 12px;
+	border-bottom: 1px solid var(--arl-luce-bordo);
+	border-radius: 7px 7px 0 0;
+	background: linear-gradient(90deg, rgba(232, 196, 116, 0.22), rgba(232, 196, 116, 0.03));
+	color: var(--text-normal);
+	text-transform: none;
+}
+.arl-hud.arl-oro .arl-an-sez h4::after {
+	content: "";
+	width: 46px;
+	height: 7px;
+	background: repeating-linear-gradient(115deg, var(--arl-luce) 0 3px, transparent 3px 7px);
+	opacity: 0.7;
+}
+.arl-hud.arl-oro .arl-an-mesi {
+	border-collapse: separate;
+	border-spacing: 3px 0;
+}
+.arl-hud.arl-oro .arl-an-mesi td {
+	border-radius: 5px;
+	border-color: var(--arl-luce-bordo);
+}
+.arl-hud.arl-oro .arl-an-riga .arl-ob-forte {
+	background: var(--arl-luce);
+	color: var(--text-on-accent);
+}
+.arl-hud.arl-oro .arl-an-testa {
+	margin-left: 2px;
+	margin-right: 2px;
+}
+.arl-hud.arl-oro .arl-an-sez {
+	margin-top: 6px;
+}
+.arl-hud.arl-oro .arl-an-tessera {
+	padding-top: 4px;
+	padding-bottom: 4px;
+}
+
+/* ---- Legno ---- */
+.arl-hud.arl-legno {
+	--arl-venatura: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='v' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.09 0.004' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.09  0 0 0 0 0.04  0 0 0 0 0.01  3.2 0 0 0 -1.35'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url%28%23v%29'/%3E%3C/svg%3E");
+	--arl-luce: #f4bd77;
+	--arl-luce-alone: rgba(244, 176, 96, 0.35);
+	--arl-luce-velo: rgba(20, 8, 0, 0.2);
+	--arl-luce-scura: #a8642c;
+	--arl-luce-bordo: #a8713f;
+	--arl-stella: #f4bd77;
+	--background-primary: #43270f;
+	--background-primary-alt: #3a210c;
+	--background-secondary: #37200d;
+	--background-modifier-border: #8a5c33;
+	--background-modifier-hover: rgba(255, 200, 130, 0.16);
+	--background-modifier-form-field: #2e1a09;
+	--text-normal: #fbe8cc;
+	--text-muted: #dab48a;
+	--text-faint: #a98461;
+	--text-accent: #ffc98a;
+	--text-on-accent: #2a1504;
+	--interactive-normal: #55331a;
+	--interactive-hover: #6b4222;
+	--interactive-accent: #e4a257;
+	--interactive-accent-hover: #ffc884;
+	--input-shadow: 0 0 0 1px #9a6a3d, inset 0 1px 0 rgba(255, 220, 170, 0.18), 0 2px 4px rgba(0, 0, 0, 0.4);
+	--input-shadow-hover: 0 0 0 1px #f4bd77, 0 2px 6px rgba(0, 0, 0, 0.5);
+	--color-green: #8fe08a;
+	--color-red: #ff8c6e;
+	background-image: var(--arl-venatura);
+}
+.modal.arl-hud.arl-legno {
+	border: 2px solid #8a5c33;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 0 0 3px rgba(0, 0, 0, 0.35), inset 0 0 0 4px rgba(255, 205, 140, 0.22);
+}
+.arl-hud.arl-legno h2,
+.arl-hud.arl-legno .arl-lista-testa h2,
+.arl-hud.arl-legno .arl-vl-pagina h2 {
+	text-shadow: 0 2px 2px rgba(0, 0, 0, 0.6);
+}
+.arl-hud.arl-legno .arl-table th {
+	background: linear-gradient(180deg, #6a4122, #472a12);
+	box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+}
+.arl-hud.arl-legno .arl-lista-wrap {
+	background: rgba(20, 8, 0, 0.28);
+}
+.arl-hud.arl-legno .arl-table tbody tr:nth-child(even) td {
+	background: rgba(255, 200, 130, 0.05);
+}
+.arl-hud.arl-legno .arl-table tbody tr.arl-riga:hover td {
+	background: var(--background-modifier-hover);
+}
+.arl-hud.arl-legno .arl-ob-barra {
+	background: rgba(15, 6, 0, 0.55);
+	border-radius: 6px;
+	box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.arl-hud.arl-legno .arl-ob-pieno {
+	border-radius: 6px;
+	background: linear-gradient(90deg, #b56f31, #ffd092);
+}
+.arl-hud.arl-legno .arl-sfida {
+	background: rgba(20, 8, 0, 0.28);
+}
+.arl-hud.arl-legno .arl-sfida.is-fatta .arl-ob-pieno {
+	background: var(--color-green);
+}
+
+/* Anno di lettura */
+.arl-hud.arl-legno .arl-an-testa,
+.arl-hud.arl-legno .arl-an-tessera,
+.arl-hud.arl-legno .arl-an-sez {
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 9px;
+	background: rgba(20, 8, 0, 0.24);
+	box-shadow: inset 0 1px 0 rgba(255, 215, 160, 0.18), inset 0 0 14px rgba(0, 0, 0, 0.25), 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+.arl-hud.arl-legno .arl-an-tessera::before,
+.arl-hud.arl-legno .arl-an-tessera::after,
+.arl-hud.arl-legno .arl-an-sez::before,
+.arl-hud.arl-legno .arl-an-sez::after {
+	display: none;
+}
+.arl-hud.arl-legno .arl-an-testa {
+	margin: 20px 2px 5px;
+	padding: 4px 12px;
+}
+.arl-hud.arl-legno .arl-an-nav {
+	margin-right: 0;
+	border-color: var(--background-modifier-border);
+	background: rgba(20, 8, 0, 0.35);
+	box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+.arl-hud.arl-legno .arl-an-anno,
+.arl-hud.arl-legno .arl-ob-numero {
+	color: var(--text-normal);
+	text-shadow: 0 2px 2px rgba(0, 0, 0, 0.6);
+}
+.arl-hud.arl-legno .arl-an-confronto {
+	width: fit-content;
+	margin: 5px 0 0;
+	padding: 2px 14px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 6px;
+	background: rgba(20, 8, 0, 0.24);
+	text-transform: none;
+}
+.arl-hud.arl-legno .arl-an-tessera {
+	position: relative;
+	padding: 4px 4px 3px;
+	line-height: 1.25;
+}
+.arl-hud.arl-legno .arl-an-sez {
+	margin-top: 5px;
+	padding: 4px 10px 6px;
+}
+/* titoli con la linea intarsiata */
+.arl-hud.arl-legno .arl-an-corpo .arl-an-sez h4 {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0 0 1px;
+	border-bottom: 0;
+	color: var(--text-normal);
+	text-transform: none;
+}
+.arl-hud.arl-legno .arl-an-sez h4::after {
+	content: "";
+	flex: 1;
+	height: 2px;
+	border-radius: 2px;
+	background: linear-gradient(90deg, transparent 40%, var(--arl-luce));
+	opacity: 0.7;
+}
+.arl-hud.arl-legno .arl-an-riga .arl-ob-barra {
+	height: 8px;
+	border: 0;
+}
+.arl-hud.arl-legno .arl-an-riga .arl-ob-forte {
+	background: var(--arl-luce);
+	color: var(--text-on-accent);
+}
+.arl-hud.arl-legno .arl-an-mesi td {
+	color: var(--text-normal);
+	background: rgba(244, 180, 103, var(--arl-intensita));
+}
+.arl-hud.arl-legno .arl-an-sez .arl-info-tab th {
+	border-right: 1px solid var(--background-modifier-border);
+}
+
+/* strumenti nelle tessere */
+.arl-an-strumento {
+	width: 100%;
+	height: 44px;
+	fill: none;
+	stroke-linecap: round;
+}
+.arl-an-tacca {
+	stroke: rgba(15, 6, 0, 0.6);
+	stroke-width: 2.2;
+}
+.arl-an-tacca.is-piena {
+	stroke: var(--arl-luce);
+}
+.arl-an-pista {
+	stroke: rgba(15, 6, 0, 0.55);
+	stroke-width: 5;
+}
+.arl-an-valore {
+	stroke: var(--arl-luce);
+	stroke-width: 5;
+}
+.arl-an-ghiera {
+	stroke-width: 2;
+}
+.arl-an-lancetta {
+	stroke: var(--text-normal);
+	stroke-width: 2.5;
+}
+.arl-an-perno {
+	fill: var(--arl-luce);
+}
+.arl-an-libro {
+	fill: var(--arl-luce);
+}
+.arl-an-segno {
+	fill: var(--background-primary);
+}
+.arl-an-griglia {
+	stroke: rgba(255, 210, 150, 0.16);
+	stroke-width: 0.8;
+}
+.arl-an-area {
+	fill: var(--arl-luce-alone);
+}
+.arl-an-curva {
+	stroke: var(--arl-luce);
+	stroke-width: 2;
+	stroke-linejoin: round;
+}
+/* nell'anello il numero sta al centro */
+.arl-hud.arl-legno .arl-an-anello .arl-ob-numero {
+	position: absolute;
+	top: 26px;
+	left: 0;
+	right: 0;
+}
+.arl-hud.arl-legno .arl-an-anello .arl-an-strumento {
+	height: 68px;
+}
+/* testata e totali della lista: due assi di legno, così la venatura non si spezza a metà */
+.arl-hud.arl-legno .arl-lista-testa,
+.arl-hud.arl-legno .arl-sfide-fisse,
+.arl-hud.arl-legno .arl-conteggio {
+	background: linear-gradient(180deg, #55321a, #43270f);
+	box-shadow: inset 0 1px 0 rgba(255, 215, 160, 0.18), 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+.arl-hud.arl-legno .arl-lista-testa,
+.arl-hud.arl-legno .arl-sfide-fisse,
+.arl-hud.arl-legno .arl-conteggio {
+	padding-left: 10px;
+	padding-right: 10px;
 }

@@ -51,6 +51,7 @@ var DEFAULTS = {
   obiettiviFesta: true,
   obiettiviSuono: true,
   obiettiviTolleranza: 7,
+  skin: "normale",
   sfideInLibreria: true,
   sfideChiuse: false,
   sfideFont: 13,
@@ -1300,7 +1301,14 @@ var EN = {
   "Nascondi dalla barra delle sfide": "Hide from the challenges bar",
   "Mostra o nascondi le sfide": "Show or hide the challenges",
   "Dimensione del testo delle sfide": "Challenges text size",
-  "Grandezza del testo nella barra delle sfide della libreria (da 10 a 20 px).": "Text size in the library challenges bar (10 to 20 px)."
+  "Grandezza del testo nella barra delle sfide della libreria (da 10 a 20 px).": "Text size in the library challenges bar (10 to 20 px).",
+  "Una lettura ha una data non valida (ad esempio il 31/11 non esiste): controlla le date.": "A reading has an invalid date (for example, 31/11 does not exist): check the dates.",
+  "Aspetto": "Appearance",
+  "Normale": "Standard",
+  "Futuristica": "Futuristic",
+  "Normale segue il tema di Obsidian. Futuristica (neon), Oro e Legno sono stili scuri del plugin.": "Standard follows the Obsidian theme. Futuristic (neon), Gold and Wood are the plugin's own dark styles.",
+  "Oro": "Gold",
+  "Legno": "Wood"
 };
 var UNITA = {
   giorno: ["day", "days"],
@@ -1478,6 +1486,21 @@ function trAlbero(radice) {
     n = w.nextNode();
   }
 }
+var SKIN = "normale";
+function impostaSkin(s) {
+  SKIN = s;
+}
+function vestiSkin(el) {
+  el.toggleClass("arl-hud", SKIN !== "normale");
+  el.toggleClass("arl-oro", SKIN === "oro");
+  el.toggleClass("arl-legno", SKIN === "legno");
+}
+var ModaleArl = class extends import_obsidian.Modal {
+  open() {
+    vestiSkin(this.modalEl);
+    super.open();
+  }
+};
 function collegaTraduzione(radice) {
   if (RADICI.has(radice)) return;
   const obs = new MutationObserver((muts) => {
@@ -1837,6 +1860,8 @@ var BooksAndReviewsPlugin = class extends import_obsidian.Plugin {
     s.obiettiviFesta = s.obiettiviFesta !== false;
     s.obiettiviSuono = s.obiettiviSuono !== false;
     s.sfideInLibreria = s.sfideInLibreria !== false;
+    s.skin = s.skin === "futuristica" || s.skin === "oro" || s.skin === "legno" ? s.skin : "normale";
+    impostaSkin(s.skin);
     s.sfideChiuse = s.sfideChiuse === true;
     s.sfideOrdine = Array.isArray(s.sfideOrdine) ? s.sfideOrdine.filter((x) => typeof x === "string") : [];
     s.sfideFont = Number.isFinite(Number(s.sfideFont)) ? Math.min(20, Math.max(10, Math.round(Number(s.sfideFont)))) : 13;
@@ -1876,6 +1901,13 @@ var BooksAndReviewsPlugin = class extends import_obsidian.Plugin {
       fill: this.settings.barraSfumata ? `linear-gradient(90deg, ${c1}, ${c2})` : c1,
       sp: this.settings.spessoreBarra
     };
+  }
+  /** Cambio di aspetto: aggiorna subito le schede aperte (le finestre lo leggono quando si aprono). */
+  applicaSkin() {
+    impostaSkin(this.settings.skin);
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
+      if (leaf.view instanceof MainView) leaf.view.aggiornaSkin();
+    }
   }
   /** Applica la larghezza scelta a tutte le schede del plugin aperte. */
   applicaLarghezza() {
@@ -2450,7 +2482,7 @@ var BooksAndReviewsPlugin = class extends import_obsidian.Plugin {
     }
   }
 };
-var InfoLibreriaModal = class extends import_obsidian.Modal {
+var InfoLibreriaModal = class extends ModaleArl {
   constructor(app, plugin) {
     super(app);
     this.plugin = plugin;
@@ -2978,7 +3010,7 @@ function iconaMedaglia(parent, periodo, extra = "") {
   (0, import_obsidian.setIcon)(el, periodo === "year" ? "trophy" : "medal");
   return el;
 }
-var FestaObiettiviModal = class extends import_obsidian.Modal {
+var FestaObiettiviModal = class extends ModaleArl {
   constructor(app, voci, alChiudere) {
     super(app);
     this.voci = voci;
@@ -3029,7 +3061,7 @@ var FestaObiettiviModal = class extends import_obsidian.Modal {
     this.alChiudere();
   }
 };
-var ConfermaObiettiviModal = class extends import_obsidian.Modal {
+var ConfermaObiettiviModal = class extends ModaleArl {
   constructor(app, messaggio, conferma) {
     super(app);
     this.messaggio = messaggio;
@@ -3053,7 +3085,7 @@ var ConfermaObiettiviModal = class extends import_obsidian.Modal {
     this.contentEl.empty();
   }
 };
-var ModificaObiettivoModal = class extends import_obsidian.Modal {
+var ModificaObiettivoModal = class extends ModaleArl {
   constructor(app, plugin, ob, alSalvataggio) {
     super(app);
     this.plugin = plugin;
@@ -3269,7 +3301,7 @@ var BarraSfide = class {
     }
   }
 };
-var ObiettiviModal = class extends import_obsidian.Modal {
+var ObiettiviModal = class extends ModaleArl {
   constructor(app, plugin, scheda = "day") {
     super(app);
     this.plugin = plugin;
@@ -3826,7 +3858,52 @@ function notaAnnoLettura(r, valuta, totStelle) {
   righe.push("");
   return righe.join("\n");
 }
-var AnnoLetturaModal = class extends import_obsidian.Modal {
+function strumento(host, tipo, parte, serie) {
+  const p = Math.min(1, Math.max(0, parte || 0));
+  const svg = host.createSvg("svg", { cls: "arl-an-strumento", attr: { viewBox: "0 0 100 60", "aria-hidden": "true" } });
+  const linea = (cls, x1, y1, x2, y2) => svg.createSvg("line", { cls: cls.split(" "), attr: { x1, y1, x2, y2 } });
+  const tratto = (cls, d) => svg.createSvg("path", { cls: cls.split(" "), attr: { d, pathLength: 100 } });
+  const cerchio = (cls, cx, cy2, r) => svg.createSvg("circle", { cls: cls.split(" "), attr: { cx, cy: cy2, r, pathLength: 100 } });
+  if (tipo === "area") {
+    const max = Math.max(...serie, 1);
+    const punti = serie.map((v, i) => `${(4 + i * 92 / Math.max(1, serie.length - 1)).toFixed(1)} ${(52 - v / max * 42).toFixed(1)}`);
+    for (const y of [10, 24, 38, 52]) linea("arl-an-griglia", 4, y, 96, y);
+    tratto("arl-an-area", `M4 52 L${punti.join(" L")} L96 52 Z`);
+    tratto("arl-an-curva", `M${punti.join(" L")}`);
+    return;
+  }
+  if (tipo === "anello") {
+    for (const r of [27, 21]) cerchio("arl-an-pista", 50, 30, r);
+    const arco2 = cerchio("arl-an-valore", 50, 30, 27);
+    arco2.setAttribute("stroke-dasharray", `${(p * 100).toFixed(1)} 100`);
+    arco2.setAttribute("transform", "rotate(-90 50 30)");
+    return;
+  }
+  const polare = (q, r) => {
+    const a2 = Math.PI * (1 - q);
+    return [Number((50 + r * Math.cos(a2)).toFixed(1)), Number((52 - r * Math.sin(a2)).toFixed(1))];
+  };
+  const tacche = tipo === "tacche" ? 23 : 31;
+  for (let i = 0; i <= tacche; i++) {
+    const q = i / tacche;
+    linea(q <= p && p > 0 ? "arl-an-tacca is-piena" : "arl-an-tacca", ...polare(q, tipo === "tacche" ? 36 : 43), ...polare(q, 47));
+  }
+  if (tipo === "tacche") {
+    tratto("arl-an-libro", "M39 29 H59 A2 2 0 0 1 61 31 V52 H42 A3 3 0 0 1 39 49 Z");
+    tratto("arl-an-segno", "M50 29 V40 L53.5 37.5 L57 40 V29 Z");
+    return;
+  }
+  const arco = `M14 52 A36 36 0 0 1 86 52`;
+  tratto("arl-an-pista", arco);
+  tratto("arl-an-valore", arco).setAttribute("stroke-dasharray", `${(p * 100).toFixed(1)} 100`);
+  if (tipo === "quadrante") cerchio("arl-an-pista arl-an-ghiera", 50, 44, 12);
+  const cy = tipo === "quadrante" ? 44 : 52;
+  const a = Math.PI * (1 - p);
+  const lungo = tipo === "quadrante" ? 18 : 30;
+  linea("arl-an-lancetta", 50, cy, Number((50 + lungo * Math.cos(a)).toFixed(1)), Number((cy - lungo * Math.sin(a)).toFixed(1)));
+  cerchio("arl-an-perno", 50, cy, 4);
+}
+var AnnoLetturaModal = class extends ModaleArl {
   constructor(app, plugin) {
     super(app);
     this.plugin = plugin;
@@ -3876,6 +3953,7 @@ var AnnoLetturaModal = class extends import_obsidian.Modal {
     await this.plugin.salvaNotaAnno(r.anno, testo);
   }
   disegna() {
+    var _a, _b, _c, _d, _e, _f, _g;
     const i = this.anni.indexOf(this.anno);
     this.bPrima.disabled = i <= 0;
     this.bDopo.disabled = i >= this.anni.length - 1;
@@ -3891,17 +3969,32 @@ var AnnoLetturaModal = class extends import_obsidian.Modal {
       return;
     }
     const tessere = c.createDiv({ cls: "arl-an-tessere" });
-    const tessera = (valore, etichetta) => {
+    const tessera = (valore, etichetta, serie, tipo, parte) => {
       const t = tessere.createDiv({ cls: "arl-an-tessera" });
+      if (SKIN === "legno") {
+        t.addClass(`arl-an-${tipo}`);
+        strumento(t, tipo, parte, serie);
+      }
       t.createDiv({ cls: "arl-ob-numero", text: valore });
       t.createDiv({ cls: "arl-ob-etichetta", text: etichetta });
+      if (SKIN === "normale" || SKIN === "legno") return;
+      const g = t.createDiv({ cls: "arl-an-mini" });
+      const max = Math.max(...serie, 1);
+      for (const v of serie) g.createDiv().style.setProperty("--arl-ob-perc", `${Math.round(v / max * 100)}%`);
     };
+    const spesaMese = new Array(12).fill(0);
+    for (const l of r.libri) {
+      const m = Number(l.fine.slice(5, 7)) - 1;
+      if (m >= 0 && m < 12) spesaMese[m] += (_a = l.prezzo) != null ? _a : 0;
+    }
+    const tacche = (parte, n) => Array.from({ length: n }, (_, i2) => i2 < Math.round(parte * n) ? 1 : 0.15);
     const lingua = LINGUA === "en" ? "en-US" : "it-IT";
-    tessera(String(r.libri.length), "Libri letti");
-    tessera(r.pagine.toLocaleString(lingua), "Pagine lette");
-    tessera(String(r.giorniLettura), "Giorni di lettura");
-    tessera(r.arlMedio !== null ? fmt(r.arlMedio) : "\u2014", "ARL medio");
-    tessera(r.conPrezzo ? formatEuro(r.spesa) : "\u2014", "Spesa");
+    const quota = (ora, prima) => ora / Math.max(ora, prima, 1);
+    tessera(String(r.libri.length), "Libri letti", r.libriMese, "tacche", quota(r.libri.length, (_c = (_b = r.precedente) == null ? void 0 : _b.nLibri) != null ? _c : 0));
+    tessera(r.pagine.toLocaleString(lingua), "Pagine lette", r.pagineMese, "lancetta", quota(r.pagine, (_e = (_d = r.precedente) == null ? void 0 : _d.pagine) != null ? _e : 0));
+    tessera(String(r.giorniLettura), "Giorni di lettura", tacche(r.giorniLettura / 365, 12), "anello", r.giorniLettura / 365);
+    tessera(r.arlMedio !== null ? fmt(r.arlMedio) : "\u2014", "ARL medio", tacche(((_f = r.arlMedio) != null ? _f : 0) / 10, 10), "quadrante", ((_g = r.arlMedio) != null ? _g : 0) / 10);
+    tessera(r.conPrezzo ? formatEuro(r.spesa) : "\u2014", "Spesa", spesaMese, "area", 0);
     if (r.precedente) {
       const conf = c.createDiv({ cls: "arl-an-confronto" });
       conf.createSpan({ text: `Rispetto al ${r.anno - 1}` });
@@ -3917,9 +4010,14 @@ var AnnoLetturaModal = class extends import_obsidian.Modal {
     const destra = colonne.createDiv({ cls: "arl-an-colonna" });
     c = sinistra;
     const mesi = nomiMesi();
+    const sezione = (titolo) => {
+      const s = c.createDiv({ cls: "arl-an-sez" });
+      s.createEl("h4", { text: titolo });
+      return s;
+    };
     const barre = (titolo, voci, marca = false) => {
-      c.createEl("h4", { text: titolo });
-      const box = c.createDiv({ cls: "arl-an-barre" });
+      const riquadro = sezione(titolo);
+      const box = riquadro.createDiv({ cls: "arl-an-barre" });
       const max = Math.max(...voci.map((v) => v.valore), 0);
       for (const v of voci) {
         const riga2 = box.createDiv({ cls: "arl-an-riga" });
@@ -3929,20 +4027,21 @@ var AnnoLetturaModal = class extends import_obsidian.Modal {
         riga2.createSpan({ cls: "arl-an-val", text: String(v.valore.toLocaleString(lingua)) });
         if (marca && max > 0 && v.valore === max) riga2.createSpan({ cls: "arl-ob-forte", text: "Mese migliore" });
       }
+      return riquadro;
     };
     barre("Pagine per mese", mesi.map((m, i2) => ({ etichetta: m, valore: r.pagineMese[i2] })), true);
-    c.createEl("h4", { text: "Libri per mese" });
-    const tab = c.createEl("table", { cls: "arl-an-mesi" });
+    const tab = sezione("Libri per mese").createEl("table", { cls: "arl-an-mesi" });
     const intest = tab.createEl("tr");
     const valori = tab.createEl("tr");
     mesi.forEach((m, i2) => {
       intest.createEl("th", { text: m });
-      valori.createEl("td", { text: String(r.libriMese[i2]) });
+      const td = valori.createEl("td", { text: String(r.libriMese[i2]) });
+      if (SKIN === "legno") td.style.setProperty("--arl-intensita", (0.08 + 0.42 * (r.libriMese[i2] / Math.max(...r.libriMese, 1))).toFixed(2));
     });
     if (r.valutati > 0) {
       const voci = [];
       for (let k = plugin.settings.stelleTotali; k >= 1; k--) voci.push({ etichetta: stringaStelle(k), valore: r.stelle[k] });
-      barre("Stelle", voci);
+      barre("Stelle", voci).addClass("arl-an-stelle");
     }
     c = destra;
     if (r.generi.length) {
@@ -3952,11 +4051,9 @@ var AnnoLetturaModal = class extends import_obsidian.Modal {
       barre("Generi", primi);
     }
     if (r.autori.length) {
-      c.createEl("h4", { text: "Autori pi\xF9 letti" });
-      c.createDiv({ cls: "arl-an-elenco", text: r.autori.slice(0, 5).map((a) => `${a.nome} (${a.n})`).join(" \xB7 ") });
+      sezione("Autori pi\xF9 letti").createDiv({ cls: "arl-an-elenco", text: r.autori.slice(0, 5).map((a) => `${a.nome} (${a.n})`).join(" \xB7 ") });
     }
-    c.createEl("h4", { text: "I momenti dell'anno" });
-    const tm = c.createEl("table", { cls: "arl-info-tab" });
+    const tm = sezione("I momenti dell'anno").createEl("table", { cls: "arl-info-tab" });
     const riga = (etichetta, ...valori2) => {
       const tr0 = tm.createEl("tr");
       tr0.createEl("th", { text: etichetta });
@@ -3976,8 +4073,7 @@ var AnnoLetturaModal = class extends import_obsidian.Modal {
     if (r.serieLettura > 0) riga("Serie di lettura pi\xF9 lunga", plurale(r.serieLettura, "giorno", "giorni"));
     const totMed = r.medaglie.day + r.medaglie.week + r.medaglie.month + r.medaglie.year;
     if (totMed > 0) {
-      c.createEl("h4", { text: "Obiettivi" });
-      const m = c.createDiv({ cls: "arl-an-medaglie" });
+      const m = sezione("Obiettivi").createDiv({ cls: "arl-an-medaglie" });
       for (const p of PERIODI_OB) {
         const s = m.createSpan({ cls: "arl-an-medaglia" });
         iconaMedaglia(s, p, "is-presa");
@@ -3987,7 +4083,7 @@ var AnnoLetturaModal = class extends import_obsidian.Modal {
     if (r.senzaData > 0) this.corpo.createEl("p", { cls: "setting-item-description", text: `${plurale(r.senzaData, "libro", "libri")} senza data di fine non conteggiati.` });
   }
 };
-var VisoreImmagini = class extends import_obsidian.Modal {
+var VisoreImmagini = class extends ModaleArl {
   constructor(app, urls, indice, salvaTesto) {
     super(app);
     this.urls = urls;
@@ -5210,7 +5306,14 @@ var ArchiveView = class {
       var _a;
       const v = valide().sort((p, q) => p.data.localeCompare(q.data) || p.a - q.a);
       const ultima = v.length ? v[v.length - 1].a : 0;
-      righe.push({ data: isoLocale(/* @__PURE__ */ new Date()), da: String(ultima + 1), a: "" });
+      const oggi = isoLocale(/* @__PURE__ */ new Date());
+      let data = oggi;
+      if (v.length) {
+        const [y, m, g] = v[v.length - 1].data.split("-").map(Number);
+        const dopo = isoLocale(new Date(y, m - 1, g + 1));
+        if (dopo < oggi) data = dopo;
+      }
+      righe.push({ data, da: String(ultima + 1), a: "" });
       disegna();
       aggiornaRiepilogo();
       (_a = tabella.querySelectorAll(".arl-let-riga:last-child input.arl-let-num")[1]) == null ? void 0 : _a.focus();
@@ -5222,7 +5325,11 @@ var ArchiveView = class {
         if (vuota) continue;
         const da = intero(r.da);
         const a = intero(r.a);
-        if (!r.data || da === null || a === null) {
+        if (!r.data) {
+          new NoticeT("Una lettura ha una data non valida (ad esempio il 31/11 non esiste): controlla le date.");
+          return;
+        }
+        if (da === null || a === null) {
           new NoticeT("Ogni lettura deve avere una data e pagine intere maggiori di zero.");
           return;
         }
@@ -6260,7 +6367,7 @@ function adattaTutti(testi, cache) {
     cache.set(chiavi[i], v);
   }
 }
-var NomeModal = class extends import_obsidian.Modal {
+var NomeModal = class extends ModaleArl {
   constructor(app, titolo, iniziale, esiste, ok) {
     super(app);
     this.titolo = titolo;
@@ -6307,7 +6414,7 @@ var NomeModal = class extends import_obsidian.Modal {
     this.contentEl.empty();
   }
 };
-var GuidaSetModal = class extends import_obsidian.Modal {
+var GuidaSetModal = class extends ModaleArl {
   constructor(app, lingua) {
     super(app);
     this.lingua = lingua;
@@ -6387,7 +6494,7 @@ var GuidaSetModal = class extends import_obsidian.Modal {
     this.contentEl.empty();
   }
 };
-var SiNoModal = class extends import_obsidian.Modal {
+var SiNoModal = class extends ModaleArl {
   constructor(app, domanda, si) {
     super(app);
     this.domanda = domanda;
@@ -7031,12 +7138,14 @@ var MainView = class extends import_obsidian.ItemView {
       }
     }
     this.aggiornaObiettivi();
+    this.aggiornaSkin();
     this.corpo = c.createDiv({ cls: "arl-corpo" });
     await this.mostraArchivio();
   }
   async onClose() {
     this.plugin.ripristinaBarre();
     scollegaTraduzione(this.contentEl);
+    this.contentEl.removeClasses(["arl-hud", "arl-oro", "arl-legno"]);
     this.contentEl.empty();
   }
   /** Mostra o nasconde il pulsante Obiettivi e aggiorna il contatore di oggi (es. «1/2»). */
@@ -7050,6 +7159,9 @@ var MainView = class extends import_obsidian.ItemView {
     this.badgeOb.setText(mostra ? `${oggi.fatti === oggi.totale ? "\u2713 " : ""}${oggi.fatti}/${oggi.totale}` : "");
     this.badgeOb.toggleClass("arl-oculto", !mostra);
     (_b = this.bottoneOb) == null ? void 0 : _b.toggleClass("is-completo", mostra && oggi.fatti === oggi.totale);
+  }
+  aggiornaSkin() {
+    vestiSkin(this.contentEl);
   }
   evidenzia(s) {
     this.bottoni.forEach((b, id) => b.toggleClass("is-active", id === s));
@@ -7201,6 +7313,13 @@ var ARLSettingTab = class extends import_obsidian.PluginSettingTab {
         nome: "Generale",
         disegna: (containerEl, rinnova) => {
           const s = this.plugin.settings;
+          new import_obsidian.Setting(containerEl).setName("Aspetto").setDesc("Normale segue il tema di Obsidian. Futuristica (neon), Oro e Legno sono stili scuri del plugin.").addDropdown(
+            (d) => d.addOptions({ normale: "Normale", futuristica: "Futuristica", oro: "Oro", legno: "Legno" }).setValue(s.skin).onChange(async (v) => {
+              s.skin = v === "futuristica" || v === "oro" || v === "legno" ? v : "normale";
+              this.plugin.applicaSkin();
+              await this.plugin.salvaImpostazioni();
+            })
+          );
           new import_obsidian.Setting(containerEl).setName("Lingua dell'interfaccia").setDesc("Lingua dei menu e dei messaggi del plugin. Non modifica i tuoi set n\xE9 le note gi\xE0 scritte.").addDropdown(
             (d) => d.addOptions({ it: "Italiano", en: "English" }).setValue(s.lingua).onChange(async (v) => {
               s.lingua = v === "en" ? "en" : "it";

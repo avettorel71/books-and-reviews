@@ -1,7 +1,17 @@
+# Books and Reviews 1.0.9
+
+- New **Appearance** setting (*Settings → General*): **Standard**, identical to before, **Futuristic** (dark neon), **Gold** (dark gold) or **Wood** (dark wood grain with amber details).
+- The three skins redraw the **book list** and **Your reading year** (framed panels, glowing bars, one small chart per tile built from the year's data; in **Wood**, gauges, rings and an area chart, with *Books per month* shaded by value); the other pages and windows take the same colours and buttons.
+- In the **Virtual library** the skin covers title, challenges and sorting bar; the bookshelf keeps its colours. Your custom text, bar, chart and score colours still apply. No change to your notes.
+
+---
+
 # Books and Reviews 1.0.8
 
 Maintenance release: code-quality fixes from the Obsidian review.
 
+- Saving readings with an invalid date (for example 31/11, which does not exist) now says so clearly instead of the generic "pages" message.
+- *Add reading* now proposes the day after the last recorded reading (never later than today), so no day is skipped when you log readings a day late.
 - CSS lint: the two-column layout of the Reading year window now uses `gap` instead of `column-gap` (flagged as a partially supported multicolumn feature).
 
 ---
